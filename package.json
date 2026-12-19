@@ -1,0 +1,68 @@
+{
+  "name": "oxlint-plugin-lucid",
+  "version": "1.0.0",
+  "description": "Oxlint rules against overcomplicated AI-style code, real bugs and slow patterns, for modern Node.js, TypeScript and React",
+  "keywords": [
+    "oxlint",
+    "oxlint-plugin",
+    "oxc",
+    "lint",
+    "ai",
+    "code-quality",
+    "readability",
+    "cognitive-complexity",
+    "performance",
+    "typescript",
+    "react",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "author": "Tyler Dunn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NotTsunami/oxlint-plugin-lucid.git"
+  },
+  "homepage": "https://github.com/NotTsunami/oxlint-plugin-lucid#readme",
+  "bugs": {
+    "url": "https://github.com/NotTsunami/oxlint-plugin-lucid/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./configs/*": "./configs/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "configs",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test",
+    "test": "npm run build && vitest run",
+    "prepublishOnly": "npm run typecheck && npm test",
+    "coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "^1.98.0",
+    "@types/node": "^24",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
+    "oxlint": "^1.98.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "oxlint": ">=1.73.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
