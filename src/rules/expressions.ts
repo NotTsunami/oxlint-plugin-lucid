@@ -73,31 +73,34 @@ function isRepeatedWithout(node: Node, regex: Node): boolean {
   return false;
 }
 
+/** A regular expression literal with the `g` or `y` flag, which keeps a `lastIndex` between calls. */
+function isStateful(node: Node | null | undefined): node is ESTree.RegExpLiteral {
+  return node?.type === 'Literal' && 'regex' in node && !!node.regex && /[gy]/.test(node.regex.flags);
+}
+
+// The two handlers look at the places where such an expression matters. Visiting every `Literal`
+// to find them would be several times as many calls.
 export const statefulRegex = rule({
   description: 'Disallow uses of `g` and `y` regular expressions that break because of `lastIndex`',
   type: 'problem',
   needle: /\/[a-z]*[gy]/,
   create: (context) => ({
-    Literal(node) {
-      if (!('regex' in node) || !node.regex || !/[gy]/.test(node.regex.flags)) return;
-      const parent = node.parent as Node;
-
-      if (parent.type === 'MemberExpression' && parent.object === node) {
-        // With `test()` the flag changes nothing here, as every iteration starts at 0 anyway.
-        if (propertyName(parent) === 'exec' && isInLoopTest(parent)) {
-          context.report({
-            node,
-            message:
-              'This regular expression is created again for each iteration, so the loop may never end. Store it in a variable first.',
-          });
-        }
-        return;
-      }
-
-      if (parent.type !== 'VariableDeclarator' || parent.init !== node) return;
+    CallExpression({ callee }) {
+      if (callee.type !== 'MemberExpression' || !isStateful(callee.object)) return;
+      // With `test()` the flag changes nothing here, as every iteration starts at 0 anyway.
+      if (propertyName(callee) !== 'exec' || !isInLoopTest(callee)) return;
+      context.report({
+        node: callee.object,
+        message:
+          'This regular expression is created again for each iteration, so the loop may never end. Store it in a variable first.',
+      });
+    },
+    VariableDeclarator(declarator) {
+      const node = declarator.init;
+      if (!isStateful(node)) return;
       const uses =
         context.sourceCode
-          .getDeclaredVariables(parent)[0]
+          .getDeclaredVariables(declarator)[0]
           ?.references.filter((ref) => !ref.init)
           .map((ref) => ref.identifier as Node) ?? [];
       // Code that handles lastIndex itself knows about it.
