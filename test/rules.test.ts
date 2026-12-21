@@ -569,7 +569,11 @@ testRule('no-element-overwrite', {
     'a[0] = 1; b[0] = 1;',
     'a[f()] = 1; a[f()] = 2;',
   ],
-  invalid: ['a[0] = 1; a[0] = 2;', "m.set('a', 1); m.set('b', 1); m.set('a', 2);"],
+  invalid: [
+    'a[0] = 1; a[0] = 2;',
+    "m.set('a', 1); m.set('b', 1); m.set('a', 2);",
+    { code: 'f();\na[k] = 1;\na[k] = 2;', errors: [{ message: /on line 2,/ }] },
+  ],
 });
 
 testRule('no-empty-collection', {
@@ -608,9 +612,12 @@ testRule('no-identical-functions', {
     `function a(x) ${body} async function b(x) ${body}`,
     'function a(x) { return x } function b(x) { return x }',
     "function a() {\nconst y = 'a b';\nf(y);\n} function b() {\nconst y = 'ab';\nf(y);\n}",
+    // Four lines each, and Windows line endings do not count twice.
+    'function a(x) {\r\nconst y = x + 1;\r\nf(y);\r\n} function b(x) {\r\nconst y = x + 1;\r\nf(y);\r\n}',
   ],
   invalid: [
     `function a(x) ${body} const b = (x) => ${body};`,
+    `function a(x) ${body} function b(x) ${body}`.replaceAll('\n', '\r\n'),
     // The first function with this body has another parameter, so the third repeats the second.
     {
       code: `function a(x) ${body}\nfunction b(z) ${body}\nfunction c(z) ${body}`,

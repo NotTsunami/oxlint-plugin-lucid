@@ -52,7 +52,8 @@ export const noElementOverwrite = rule({
   create(context) {
     function check(statements: readonly Node[]): void {
       let object = '';
-      const lines = new Map<string, number>();
+      /** The statement that last wrote each key. Its line is only read for a report. */
+      const writes = new Map<string, Node>();
       for (const statement of statements) {
         const write = describeWrite(context, statement);
         if (!write) {
@@ -63,16 +64,16 @@ export const noElementOverwrite = rule({
         const text = context.sourceCode.getText(write.value);
         if (write.object !== object || text.includes(write.object) || text.includes('(')) {
           object = write.object;
-          lines.clear();
+          writes.clear();
         }
-        const previous = lines.get(write.key);
-        if (previous !== undefined) {
+        const previous = writes.get(write.key);
+        if (previous) {
           context.report({
             node: statement,
-            message: `This replaces the value set for the same key on line ${previous}, which was never read.`,
+            message: `This replaces the value set for the same key on line ${previous.loc.start.line}, which was never read.`,
           });
         }
-        lines.set(write.key, statement.loc.start.line);
+        writes.set(write.key, statement);
       }
     }
     return {

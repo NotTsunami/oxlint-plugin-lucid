@@ -301,6 +301,23 @@ export function onlyReturn(fn: FunctionNode): Node | null {
   return only?.type === 'ReturnStatement' ? only.argument : null;
 }
 
+/**
+ * Whether the text from `start` to `end` is on at least `count` lines.
+ *
+ * `node.loc` can answer this as well, but the first use of it makes oxlint split the whole file
+ * into lines. Use `loc` only for a report.
+ */
+export function spansLines(text: string, start: number, end: number, count: number): boolean {
+  let lines = 1;
+  for (let i = start; i < end && lines < count; i++) {
+    const code = text.charCodeAt(i);
+    // The same line breaks as oxlint counts, with `\r\n` as one.
+    if (code === 10 || code === 0x2028 || code === 0x2029) lines++;
+    else if (code === 13 && text.charCodeAt(i + 1) !== 10) lines++;
+  }
+  return lines >= count;
+}
+
 type Keys = Readonly<Record<string, readonly string[]>>;
 type Fields = Record<string, unknown>;
 

@@ -1,4 +1,4 @@
-import { enclosingFunction, type FunctionNode, sameNode } from '../ast.js';
+import { enclosingFunction, type FunctionNode, sameNode, spansLines } from '../ast.js';
 import { integerOption, optionsOf, PerFile, rule } from '../rule.js';
 
 const HAS_FUNCTION = /=>|\bfunction\b|\)\s*[:{/]/;
@@ -53,9 +53,9 @@ export const noIdenticalFunctions = rule({
       /** Distinct functions by the hash of their body. Their parameters can still differ. */
       const distinct = new Map<number, FunctionNode[]>();
       for (const node of nodes) {
-        const body = node.body!;
-        if (body.loc.end.line - body.loc.start.line + 1 < minLines) continue;
-        const hash = hashSource(text, body.range[0], body.range[1]);
+        const [start, end] = node.body!.range;
+        if (!spansLines(text, start, end, minLines)) continue;
+        const hash = hashSource(text, start, end);
         const earlier = distinct.get(hash);
         const original = earlier?.find((other) => isCopy(node, other));
         if (original) copies.push({ node, original });

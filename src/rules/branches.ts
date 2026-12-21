@@ -1,5 +1,5 @@
 import type { Context, ESTree } from '@oxlint/plugins';
-import { type Node, sameNode } from '../ast.js';
+import { type Node, sameNode, spansLines } from '../ast.js';
 import { rule } from '../rule.js';
 
 type Keys = Context['sourceCode']['visitorKeys'];
@@ -96,9 +96,9 @@ export const noAllDuplicatedBranches = rule({
 });
 
 /** One-line branches are often repeated on purpose, so only longer ones count. */
-function spansLines({ statements }: Branch): boolean {
+function isMultiLine(text: string, { statements }: Branch): boolean {
   if (statements.length === 0) return false;
-  return statements.at(-1)!.loc.end.line > statements[0].loc.start.line;
+  return spansLines(text, statements[0].range[0], statements.at(-1)!.range[1], 2);
 }
 
 export const noDuplicatedBranches = rule({
@@ -106,11 +106,11 @@ export const noDuplicatedBranches = rule({
   needle: /\belse\b|\bswitch\b/,
   create(context) {
     function check(branches: Branch[], isExhaustive: boolean): void {
-      const keys = context.sourceCode.visitorKeys;
+      const { text, visitorKeys: keys } = context.sourceCode;
       // no-all-duplicated-branches reports these.
       if (isExhaustive && allSame(keys, branches)) return;
       for (let i = 1; i < branches.length; i++) {
-        if (!spansLines(branches[i])) continue;
+        if (!isMultiLine(text, branches[i])) continue;
         const original = branches.slice(0, i).find((other) => sameBranch(keys, other, branches[i]));
         if (!original) continue;
         context.report({

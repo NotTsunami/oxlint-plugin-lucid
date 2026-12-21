@@ -98,19 +98,21 @@ export const noObviousComment = rule({
   needle: /\/\//,
   create: (context) => ({
     Program() {
-      const { lines } = context.sourceCode;
       const comments = context.sourceCode.getAllComments();
       for (const [i, comment] of comments.entries()) {
         if (comment.type !== 'Line') continue;
+        const text = comment.value.trim();
+        if (!NARRATION.test(text)) continue;
+        // Numbers, names in quotes and links tell more than the code does.
+        if (!/^[A-Za-z][\w\s,.'-]*$/.test(text) || text.split(/\s+/).length > MAX_WORDS) continue;
+        // The tests of the text come first, as few comments pass them. Reading `lines` or `loc`
+        // makes oxlint split the whole file into lines.
+        const { lines } = context.sourceCode;
         const { line, column } = comment.loc.start;
         // Only comments on a line of their own, and not part of a longer text.
         if (lines[line - 1].slice(0, column).trim() !== '') continue;
         if (comments[i - 1]?.loc.end.line === line - 1) continue;
         if (comments[i + 1]?.loc.start.line === line + 1) continue;
-        const text = comment.value.trim();
-        if (!NARRATION.test(text)) continue;
-        // Numbers, names in quotes and links tell more than the code does.
-        if (!/^[A-Za-z][\w\s,.'-]*$/.test(text) || text.split(/\s+/).length > MAX_WORDS) continue;
         const code = lines[line]?.trim();
         if (!code || !restates(text, code)) continue;
         context.report({
