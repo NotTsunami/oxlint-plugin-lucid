@@ -12,8 +12,11 @@ import * as react from './rules/react.js';
 
 const plugin = {
   meta: { name: 'lucid' },
+  // oxlint asks the rules in this order whether they want a file, and after the first yes the
+  // others skip their test of the text. See `astRequested` in rule.ts.
   rules: {
-    'cognitive-complexity': cognitiveComplexity,
+    // First, as its test passes within the first few characters of nearly every file.
+    'no-identical-expressions': expressions.noIdenticalExpressions,
 
     'expression-complexity': clarity.expressionComplexity,
     'no-double-assertion': clarity.noDoubleAssertion,
@@ -58,11 +61,14 @@ const plugin = {
     'no-unused-collection': collections.noUnusedCollection,
     'reduce-initial-value': collections.reduceInitialValue,
 
-    'no-identical-expressions': expressions.noIdenticalExpressions,
     'stateful-regex': expressions.statefulRegex,
 
     'no-identical-functions': functions.noIdenticalFunctions,
     'no-invariant-returns': functions.noInvariantReturns,
+
+    // Last, as its test reads the whole text and is the slowest. It only runs if no rule
+    // before it wants the file.
+    'cognitive-complexity': cognitiveComplexity,
   },
 };
 
