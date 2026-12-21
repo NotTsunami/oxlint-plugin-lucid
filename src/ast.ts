@@ -228,7 +228,8 @@ function annotatedKind(type: Node | null | undefined): Kind | null {
     case 'TSTupleType':
       return 'array';
     case 'TSTypeOperator':
-      return annotatedKind(type.typeAnnotation);
+      // `keyof string[]` is not an array.
+      return type.operator === 'readonly' ? annotatedKind(type.typeAnnotation) : null;
     case 'TSTypeReference':
       if (type.typeName.type !== 'Identifier') return null;
       return REFERENCED_KINDS[type.typeName.name] ?? null;

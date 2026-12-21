@@ -81,6 +81,7 @@ testRule('no-repeated-search', {
     'function b() {} a.map((x) => b.includes(x));',
     // A callback that does more than compare
     'function f(a, b) { return a.map((x) => b.find((y) => { g(y); return y.id === x.id })) }',
+    'function f(a, b: keyof A[]) { return a.filter((x) => b.includes(x)) }',
   ],
   invalid: [
     'function f(a, b) { return a.map((x) => b.find((y) => y.id === x.id)) }',
