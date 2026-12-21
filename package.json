@@ -1,6 +1,6 @@
 {
   "name": "oxlint-plugin-lucid",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fast, opinionated set of oxlint rules covering performance, code quality and anti-AI patterns.",
   "keywords": [
     "oxlint",
