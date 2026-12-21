@@ -1,7 +1,7 @@
 {
   "name": "oxlint-plugin-lucid",
   "version": "1.0.0",
-  "description": "Oxlint rules against overcomplicated AI-style code, real bugs and slow patterns, for modern Node.js, TypeScript and React",
+  "description": "Fast, opinionated set of oxlint rules covering performance, code quality and anti-AI patterns.",
   "keywords": [
     "oxlint",
     "oxlint-plugin",
