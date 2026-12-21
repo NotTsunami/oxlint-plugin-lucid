@@ -80,13 +80,18 @@ export const noStreamPipe = rule({
   create(context) {
     const imports = new Imports();
 
-    /** Whether an expression is certainly a Node.js stream. Other libraries have `pipe()` too. */
-    function isStream(node: Node | undefined): boolean {
+    /**
+     * Whether an expression is certainly a Node.js stream. Other libraries have `pipe()` too.
+     * `seen` has the declarations looked at so far, as `var a = a.pipe(b)` refers to itself.
+     */
+    function isStream(node: Node | undefined, seen = new Set<Node>()): boolean {
       if (node?.type === 'MemberExpression') {
         return isIdentifier(node.object, 'process') && /^std(?:in|out|err)$/.test(propertyName(node) ?? '');
       }
       if (node?.type === 'CallExpression') {
-        if (methodName(node) === 'pipe') return isStream(receiver(node)) || isStream(node.arguments[0]);
+        if (methodName(node) === 'pipe') {
+          return isStream(receiver(node), seen) || isStream(node.arguments[0], seen);
+        }
         const found = imports.find(node.callee);
         return (
           (found?.source === 'fs' && /^create(?:Read|Write)Stream$/.test(found.name)) ||
@@ -95,11 +100,9 @@ export const noStreamPipe = rule({
       }
       if (node?.type !== 'Identifier') return false;
       const declaration = resolve(context, node)?.defs[0]?.node as Node | undefined;
-      return (
-        declaration?.type === 'VariableDeclarator' &&
-        declaration.init?.type === 'CallExpression' &&
-        isStream(declaration.init)
-      );
+      if (declaration?.type !== 'VariableDeclarator' || seen.has(declaration)) return false;
+      seen.add(declaration);
+      return declaration.init?.type === 'CallExpression' && isStream(declaration.init, seen);
     }
 
     return {

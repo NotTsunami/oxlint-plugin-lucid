@@ -221,6 +221,9 @@ testRule('no-stream-pipe', {
     'source$.pipe(map(f));',
     "import { createReadStream } from './mine'; createReadStream(p).pipe(res);",
     'schema.pipe(z.string());',
+    // Declarations that refer to themselves or each other
+    'var s = s.pipe(x); s.pipe(y);',
+    'var s = t.pipe(x); var t = s.pipe(y); t.pipe(z);',
   ],
   invalid: [
     "import { createReadStream } from 'node:fs'; createReadStream(p).pipe(res);",
