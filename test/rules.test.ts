@@ -201,6 +201,12 @@ testRule('prefer-regexp-escape', {
     suggests("s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');", {
       'Use `RegExp.escape()`': 'RegExp.escape(s);',
     }),
+    suggests("(a, b).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');", {
+      'Use `RegExp.escape()`': 'RegExp.escape((a, b));',
+    }),
+    // `RegExp.escape()` throws for a missing value, so there is nothing to suggest.
+    { code: "s?.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');", errors: [/RegExp\.escape/] },
+    { code: "a?.b.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');", errors: [/RegExp\.escape/] },
   ],
 });
 

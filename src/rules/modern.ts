@@ -1,5 +1,6 @@
 import type { ESTree } from '@oxlint/plugins';
 import {
+  argumentText,
   isFunction,
   isIdentifier,
   methodName,
@@ -26,16 +27,20 @@ export const preferRegexpEscape = rule({
       const { pattern } = search.regex;
       // One character class that has at least the quantifiers is meant to escape a pattern.
       if (!/^\[.*\]$/.test(pattern) || !pattern.includes('*') || !pattern.includes('+')) return;
-      const text = context.sourceCode.getText(receiver(node));
+      const text = argumentText(context, receiver(node));
+      // `a?.replace()` gives undefined for a missing `a`, where `RegExp.escape(a)` throws.
+      const isOptional = (node.callee as ESTree.MemberExpression).optional || text.includes('?.');
       context.report({
         node,
         message: '`RegExp.escape()` does this, and covers cases that are easy to miss.',
-        suggest: [
-          {
-            desc: 'Use `RegExp.escape()`',
-            fix: (fixer) => fixer.replaceText(node, `RegExp.escape(${text})`),
-          },
-        ],
+        ...(!isOptional && {
+          suggest: [
+            {
+              desc: 'Use `RegExp.escape()`',
+              fix: (fixer) => fixer.replaceText(node, `RegExp.escape(${text})`),
+            },
+          ],
+        }),
       });
     },
   }),
