@@ -82,7 +82,8 @@ function returnedBoolean(node: Node | null | undefined): boolean | null {
 
 export const preferSingleBooleanReturn = rule({
   description: 'Prefer returning a condition over an `if` that returns `true` or `false`',
-  needle: /\breturn\s+(?:true|false)\b/,
+  // The syntax tree has no parentheses, so `return (true)` counts as well.
+  needle: /\breturn[\s(]*(?:true|false)\b/,
   create: (context) => ({
     IfStatement(node) {
       const value = returnedBoolean(node.consequent);

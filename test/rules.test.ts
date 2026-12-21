@@ -412,6 +412,7 @@ testRule('prefer-single-boolean-return', {
   invalid: [
     'function f() { if (a) return true; else return false }',
     'function f() { if (a) { return false } return true }',
+    'function f() { if (a) return (true); return(false) }',
   ],
 });
 
