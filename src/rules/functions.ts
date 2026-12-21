@@ -32,28 +32,33 @@ export const noIdenticalFunctions = rule({
       else shapes.map.set(shape, [node]);
     }
 
+    function isCopy(node: FunctionNode, original: FunctionNode): boolean {
+      const keys = context.sourceCode.visitorKeys;
+      return (
+        node.async === original.async &&
+        node.generator === original.generator &&
+        node.params.every((param, i) => sameNode(keys, param, original.params[i])) &&
+        sameNode(keys, node.body, original.body)
+      );
+    }
+
     function compare(nodes: FunctionNode[], minLines: number): void {
-      const { text, visitorKeys } = context.sourceCode;
-      const originals = new Map<number, FunctionNode>();
+      const { text } = context.sourceCode;
+      /** Distinct functions by the hash of their body. Their parameters can still differ. */
+      const distinct = new Map<number, FunctionNode[]>();
       for (const node of nodes) {
         const body = node.body!;
         if (body.loc.end.line - body.loc.start.line + 1 < minLines) continue;
         const hash = hashSource(text, body.range[0], body.range[1]);
-        const original = originals.get(hash);
-        if (!original) {
-          originals.set(hash, node);
-          continue;
-        }
-        const isCopy =
-          node.async === original.async &&
-          node.generator === original.generator &&
-          node.params.every((param, i) => sameNode(visitorKeys, param, original.params[i])) &&
-          sameNode(visitorKeys, body, original.body);
-        if (!isCopy) continue;
-        context.report({
-          node,
-          message: `This function is the same as the one on line ${original.loc.start.line}. Share one implementation.`,
-        });
+        const earlier = distinct.get(hash);
+        const original = earlier?.find((other) => isCopy(node, other));
+        if (original) {
+          context.report({
+            node,
+            message: `This function is the same as the one on line ${original.loc.start.line}. Share one implementation.`,
+          });
+        } else if (earlier) earlier.push(node);
+        else distinct.set(hash, [node]);
       }
     }
 

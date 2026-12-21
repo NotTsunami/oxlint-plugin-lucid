@@ -597,7 +597,14 @@ testRule('no-identical-functions', {
     'function a(x) { return x } function b(x) { return x }',
     "function a() {\nconst y = 'a b';\nf(y);\n} function b() {\nconst y = 'ab';\nf(y);\n}",
   ],
-  invalid: [`function a(x) ${body} const b = (x) => ${body};`],
+  invalid: [
+    `function a(x) ${body} const b = (x) => ${body};`,
+    // The first function with this body has another parameter, so the third repeats the second.
+    {
+      code: `function a(x) ${body}\nfunction b(z) ${body}\nfunction c(z) ${body}`,
+      errors: [{ message: /on line 6\./, line: 11 }],
+    },
+  ],
 });
 
 testRule('no-invariant-returns', {
