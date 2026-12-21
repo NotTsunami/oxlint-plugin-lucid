@@ -10,7 +10,7 @@ import {
   isNumber,
   methodName,
   type Node,
-  onlyExpression,
+  onlyReturn,
   propertyName,
   receiver,
 } from '../ast.js';
@@ -69,11 +69,9 @@ function declarationOutside(name: Node, code: Node): Node | null {
 
 /** Whether a callback only compares its element with a value, like `(item) => item.id === id`. */
 function isLookup(context: Context, callback: Node | undefined): boolean {
-  if (!callback || !isFunction(callback) || callback.params.length !== 1 || !callback.body) {
-    return false;
-  }
+  if (!callback || !isFunction(callback) || callback.params.length !== 1) return false;
   const [param] = callback.params;
-  const body = onlyExpression(callback.body as Node);
+  const body = onlyReturn(callback);
   if (param.type !== 'Identifier' || body?.type !== 'BinaryExpression') return false;
   if (body.operator !== '===') return false;
   const usesElement = (side: Node): boolean =>

@@ -292,6 +292,14 @@ export function onlyExpression(body: Node): Node | null {
   return body.type.endsWith('Statement') ? null : body;
 }
 
+/** The expression a function returns, if returning it is all the function does. */
+export function onlyReturn(fn: FunctionNode): Node | null {
+  const body = fn.body as Node | null;
+  if (body?.type !== 'BlockStatement') return body;
+  const only = body.body.length === 1 ? body.body[0] : null;
+  return only?.type === 'ReturnStatement' ? only.argument : null;
+}
+
 type Keys = Readonly<Record<string, readonly string[]>>;
 type Fields = Record<string, unknown>;
 

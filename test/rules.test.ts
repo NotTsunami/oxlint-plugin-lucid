@@ -79,9 +79,13 @@ testRule('no-repeated-search', {
     'const b = c.map(f); function g(b: string) { a.map((x) => b.includes(x)) }',
     'const b = c.map(f); a.map((x) => { const b = h(x); return b.includes(x) });',
     'function b() {} a.map((x) => b.includes(x));',
+    // A callback that does more than compare
+    'function f(a, b) { return a.map((x) => b.find((y) => { g(y); return y.id === x.id })) }',
   ],
   invalid: [
     'function f(a, b) { return a.map((x) => b.find((y) => y.id === x.id)) }',
+    'function f(a, b) { return a.map((x) => b.find((y) => { return y.id === x.id })) }',
+    'function f(a, b) { for (const x of a) g(b.findIndex(function (y) { return x === y })) }',
     'function f(a, props) { for (const x of a) { if (props.list.findIndex((y) => x === y) > 0) g(x) } }',
     'function f(a, b: string[]) { return a.filter((x) => !b.includes(x)) }',
     'const b = Object.keys(o); while (a) { g(b.indexOf(a)) }',
