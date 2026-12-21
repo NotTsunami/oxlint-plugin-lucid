@@ -604,6 +604,11 @@ testRule('no-identical-functions', {
       code: `function a(x) ${body}\nfunction b(z) ${body}\nfunction c(z) ${body}`,
       errors: [{ message: /on line 6\./, line: 11 }],
     },
+    // One report for a copy, not one more for each function inside it.
+    {
+      code: `function a() {\nreturn g((x) => ${body});\n}\nfunction b() {\nreturn g((x) => ${body});\n}`,
+      errors: [{ message: /on line 1\./, line: 8 }],
+    },
   ],
 });
 

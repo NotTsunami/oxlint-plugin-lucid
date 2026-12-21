@@ -15,6 +15,11 @@ function hashSource(text: string, start: number, end: number): number {
   return hash;
 }
 
+interface Copy {
+  node: FunctionNode;
+  original: FunctionNode;
+}
+
 export const noIdenticalFunctions = rule({
   description: 'Disallow functions with the same parameters and body',
   needle: HAS_FUNCTION,
@@ -42,7 +47,8 @@ export const noIdenticalFunctions = rule({
       );
     }
 
-    function compare(nodes: FunctionNode[], minLines: number): void {
+    /** Adds the functions among `nodes` that repeat an earlier one to `copies`. */
+    function findCopies(nodes: FunctionNode[], minLines: number, copies: Copy[]): void {
       const { text } = context.sourceCode;
       /** Distinct functions by the hash of their body. Their parameters can still differ. */
       const distinct = new Map<number, FunctionNode[]>();
@@ -52,12 +58,8 @@ export const noIdenticalFunctions = rule({
         const hash = hashSource(text, body.range[0], body.range[1]);
         const earlier = distinct.get(hash);
         const original = earlier?.find((other) => isCopy(node, other));
-        if (original) {
-          context.report({
-            node,
-            message: `This function is the same as the one on line ${original.loc.start.line}. Share one implementation.`,
-          });
-        } else if (earlier) earlier.push(node);
+        if (original) copies.push({ node, original });
+        else if (earlier) earlier.push(node);
         else distinct.set(hash, [node]);
       }
     }
@@ -68,7 +70,21 @@ export const noIdenticalFunctions = rule({
       ArrowFunctionExpression: add,
       'Program:exit'() {
         const { minLines = DEFAULT_MIN_LINES } = optionsOf<{ minLines: number }>(context);
-        for (const nodes of shapes.map.values()) if (nodes.length > 1) compare(nodes, minLines);
+        const copies: Copy[] = [];
+        for (const nodes of shapes.map.values()) {
+          if (nodes.length > 1) findCopies(nodes, minLines, copies);
+        }
+        copies.sort((a, b) => a.node.range[0] - b.node.range[0]);
+        let reportedTo = 0;
+        for (const { node, original } of copies) {
+          // The functions inside a copy are copies too, and the report for it covers them.
+          if (node.range[1] <= reportedTo) continue;
+          reportedTo = node.range[1];
+          context.report({
+            node,
+            message: `This function is the same as the one on line ${original.loc.start.line}. Share one implementation.`,
+          });
+        }
       },
       after: () => shapes.reset(),
     };
