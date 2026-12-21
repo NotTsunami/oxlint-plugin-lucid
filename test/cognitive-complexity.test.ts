@@ -72,6 +72,8 @@ testRule('cognitive-complexity', {
       5,
       /line 4: if \+3 \(nested 2 deep\)\n.*line 3: for \+2 \(nested 1 deep\)/
     ),
+    // An array too long to pass to a function as separate arguments
+    report(`function f(a) { const big = [${'0,'.repeat(300_000)}]; if (a) { if (big) g(); } }`, 2, /complexity of 3,/),
     // The hint names the smallest statement that is enough to move.
     report(
       'function f() {\nif (a) {\nfor (const x of a) {\nif (x) g();\n}\n}\nif (b) g();\n}',

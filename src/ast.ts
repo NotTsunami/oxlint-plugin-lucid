@@ -347,8 +347,10 @@ export function childrenOf(keys: Keys, node: Node): Node[] {
   const children: Node[] = [];
   for (const key of keys[node.type] ?? []) {
     const value = (node as unknown as Fields)[key] as Node | (Node | null)[] | null | undefined;
-    if (Array.isArray(value)) children.push(...value.filter((child) => child !== null));
-    else if (value) children.push(value);
+    if (Array.isArray(value)) {
+      // Not `push(...value)`, which overflows the stack for a very long array literal.
+      for (const child of value) if (child) children.push(child);
+    } else if (value) children.push(value);
   }
   return children;
 }
