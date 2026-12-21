@@ -4,7 +4,7 @@ An opinionated set of 41 rules for [oxlint](https://oxc.rs/docs/guide/usage/lint
 
 Made for Node.js 24+, TypeScript 7.0.2+ and React 19+. Needs oxlint 1.73 or later, and 1.98 or later is recommended on Linux, as older versions can run out of memory with any JS plugin.
 
-The name for the plugin is both inspired by the definition of lucid, as a synonym of clarity/rational, as well as the MapleStory boss, Lucid.
+The name comes from the word lucid, meaning clear and rational, and from the MapleStory boss Lucid.
 
 ## Setup
 

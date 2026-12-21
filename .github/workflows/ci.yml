@@ -26,3 +26,18 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run coverage
+
+  # package.json and the README promise that this version works.
+  oldest-oxlint:
+    name: Oldest supported oxlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install the oldest oxlint that peerDependencies allows
+        run: npm install --no-save "oxlint@$(node -p "require('./package.json').peerDependencies.oxlint.replace('>=', '')")"
+      - run: npm test
