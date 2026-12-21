@@ -20,8 +20,13 @@ const EDIT_COMMENTS = [
   /\bfor (?:demonstration|demo|illustration) purposes\b/i,
 ];
 
+/** One pass over a comment for all of them is faster than nine. */
+const EDIT_COMMENT = new RegExp(EDIT_COMMENTS.map(({ source }) => `(?:${source})`).join('|'), 'i');
+
 /** Text of a comment without `*` line starts. */
-const textOf = (comment: Comment): string => comment.value.replace(/^\s*\*+/gm, '').trim();
+function textOf({ value }: Comment): string {
+  return (value.includes('*') ? value.replace(/^\s*\*+/gm, '') : value).trim();
+}
 
 export const noEditComments = rule({
   description: 'Disallow comments about an edit, like "Updated to use X" or "... existing code ..."',
@@ -29,8 +34,7 @@ export const noEditComments = rule({
   create: (context) => ({
     Program() {
       for (const comment of context.sourceCode.getAllComments()) {
-        const text = textOf(comment);
-        if (!EDIT_COMMENTS.some((pattern) => pattern.test(text))) continue;
+        if (!EDIT_COMMENT.test(textOf(comment))) continue;
         context.report({
           node: comment,
           message:
